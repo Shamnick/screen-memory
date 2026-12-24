@@ -1,0 +1,38 @@
+appId: com.shamnick.screenmemory
+productName: Screen Memory
+copyright: Copyright © 2026 Shamnick
+publish:
+  provider: github
+  owner: Shamnick
+  repo: screen-memory
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/tessdata
+    to: tessdata
+    filter:
+      - "**/*"
+asarUnpack:
+  - "**/node_modules/better-sqlite3/**"
+  - "**/node_modules/sharp/**"
+  - "**/node_modules/@img/**"
+win:
+  target:
+    - nsis
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - dmg
+  category: public.app-category.productivity
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
