@@ -211,44 +211,75 @@ export function App(): JSX.Element {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <strong>Screen Memory</strong>
-          <span>截图记忆库</span>
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-mark" aria-hidden="true">
+            <FontAwesomeIcon icon={faLayerGroup} />
+          </div>
+          <div className="brand-copy">
+            <strong>Screen Memory</strong>
+            <span>截图记忆库</span>
+          </div>
         </div>
 
         <nav className="nav" aria-label="主导航">
+          <p className="nav-label">资料库</p>
           <button className={`nav-item ${view === 'library' ? 'active' : ''}`} onClick={() => setView('library')}>
             <FontAwesomeIcon icon={faLayerGroup} />
-            <span>截图库</span>
+            <span>所有截图</span>
+            <span className="nav-count">{status?.total ?? 0}</span>
           </button>
+          <button className={`nav-item ${view === 'library' && favoriteOnly ? 'active' : ''}`} onClick={() => { setView('library'); setFavoriteOnly(true); }}>
+            <FontAwesomeIcon icon={faStar} />
+            <span>我的收藏</span>
+          </button>
+          <p className="nav-label nav-label-spaced">管理</p>
           <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')}>
             <FontAwesomeIcon icon={faGear} />
             <span>设置</span>
           </button>
         </nav>
 
-        <div className="topbar-right">
-          <div className="status-cluster">
+        <div className="sidebar-bottom">
+          <div className="sidebar-index">
             <span className={`pulse ${indexing ? 'on' : ''}`} />
-            <span>{indexLabel}</span>
-            {status && status.failed > 0 ? <span className="failed">· {status.failed} 张失败</span> : null}
+            <div>
+              <strong>{indexLabel}</strong>
+              <span>{status?.failed ? `${status.failed} 张需要重试` : '本机索引已就绪'}</span>
+            </div>
           </div>
-          <button className="ghost-btn" title="重新扫描" onClick={handleRescan} disabled={rescanning}>
-            <FontAwesomeIcon icon={faArrowsRotate} />
-          </button>
+          <div className="sidebar-caption">内容只保存在这台 Mac 上</div>
         </div>
-      </header>
+      </aside>
 
-      {progress?.scanning && progress.total > 0 && (
-        <div className="topbar-progress">
-          <span style={{ width: `${(progress.processed / progress.total) * 100}%` }} />
-        </div>
-      )}
+      <section className="workspace">
+        <header className="topbar">
+          <div className="window-title">
+            <span>SCREEN MEMORY</span>
+            <strong>{view === 'library' ? (favoriteOnly ? '我的收藏' : '截图库') : '设置'}</strong>
+          </div>
+          <div className="topbar-right">
+            <button
+              className="ghost-btn"
+              title={rescanning ? '正在扫描' : '重新扫描'}
+              aria-label={rescanning ? '正在扫描' : '重新扫描'}
+              onClick={handleRescan}
+              disabled={rescanning}
+            >
+              <FontAwesomeIcon icon={faArrowsRotate} spin={rescanning} />
+            </button>
+          </div>
+        </header>
 
-      <div className="content">
-        {view === 'library' ? (
-          <>
+        {progress?.scanning && progress.total > 0 && (
+          <div className="topbar-progress">
+            <span style={{ width: `${(progress.processed / progress.total) * 100}%` }} />
+          </div>
+        )}
+
+        <div className="content">
+          {view === 'library' ? (
+            <>
             <header className="hero">
               <div className="hero-row">
                 <div>
@@ -335,10 +366,11 @@ export function App(): JSX.Element {
               )}
             </main>
           </>
-        ) : (
-          <SettingsPanel onClose={() => setView('library')} />
-        )}
-      </div>
+          ) : (
+            <SettingsPanel onClose={() => setView('library')} />
+          )}
+        </div>
+      </section>
 
       {viewerId !== null && (
         <Viewer

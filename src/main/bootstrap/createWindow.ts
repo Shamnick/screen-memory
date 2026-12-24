@@ -3,14 +3,23 @@ import { join } from 'node:path';
 
 /** Main window with secure defaults. */
 export function createWindow(): BrowserWindow {
+  const isMac = process.platform === 'darwin';
   const win = new BrowserWindow({
     width: 1180,
     height: 800,
     minWidth: 720,
     minHeight: 520,
     show: false,
-    backgroundColor: '#0f1115',
+    backgroundColor: isMac ? '#f5f5f7' : '#0f1115',
     title: 'Screen Memory',
+    ...(isMac
+      ? {
+          titleBarStyle: 'hiddenInset' as const,
+          trafficLightPosition: { x: 18, y: 18 },
+          vibrancy: 'sidebar' as const,
+          visualEffectState: 'active' as const,
+        }
+      : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

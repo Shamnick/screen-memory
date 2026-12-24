@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="background" x1="88" y1="60" x2="890" y2="972" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#63B2FF"/>
+      <stop offset=".48" stop-color="#1684F5"/>
+      <stop offset="1" stop-color="#0754C8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(640 630 -614 624 203 135)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D5EDFF" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#D5EDFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="350" y1="246" x2="701" y2="769" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF"/>
+      <stop offset="1" stop-color="#E8F2FF"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="599" y1="599" x2="799" y2="799" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B7DDFF" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity=".92"/>
+    </linearGradient>
+    <filter id="shadow" x="126" y="126" width="772" height="772" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="27"/>
+    </filter>
+    <filter id="paperShadow" x="219" y="177" width="587" height="670" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#background)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <path d="M-30 768c216-192 378-212 586-89 144 86 268 94 498-39v420H-30V768Z" fill="#0049B4" fill-opacity=".13"/>
+  <path d="M276 263c0-29 24-53 53-53h355c29 0 53 24 53 53v439c0 29-24 53-53 53H329c-29 0-53-24-53-53V263Z" fill="#003B94" fill-opacity=".48" filter="url(#shadow)"/>
+  <g transform="rotate(-8 478 506)">
+    <rect x="264" y="273" width="428" height="468" rx="50" fill="#C5E2FF" fill-opacity=".62"/>
+    <rect x="296" y="239" width="428" height="468" rx="50" fill="#E5F2FF" fill-opacity=".82"/>
+    <rect x="327" y="205" width="428" height="468" rx="50" fill="#F8FBFF"/>
+    <rect x="327.75" y="205.75" width="426.5" height="466.5" rx="49.25" fill="none" stroke="#FFF" stroke-opacity=".84" stroke-width="1.5"/>
+    <rect x="377" y="262" width="328" height="206" rx="26" fill="#E6F2FF"/>
+    <circle cx="632" cy="312" r="38" fill="#FFD277"/>
+    <path d="M377 425l70-76 57 47 71-88 130 121v39H377v-43Z" fill="#8ABEFF"/>
+    <path d="M377 431l77-55 68 45 63-40 120 78v9H377v-37Z" fill="#4D91E8"/>
+    <rect x="378" y="502" width="223" height="16" rx="8" fill="#CBDCF1"/>
+    <rect x="378" y="537" width="296" height="13" rx="6.5" fill="#DFE8F4"/>
+    <rect x="378" y="567" width="184" height="13" rx="6.5" fill="#DFE8F4"/>
+    <rect x="378" y="615" width="82" height="28" rx="14" fill="#DCEBFF"/>
+    <circle cx="418" cy="629" r="6" fill="#2185F5"/>
+  </g>
+  <circle cx="718" cy="716" r="121" fill="#00469E" fill-opacity=".24" filter="url(#paperShadow)"/>
+  <circle cx="700" cy="697" r="115" fill="url(#glass)" stroke="#FFF" stroke-opacity=".94" stroke-width="13"/>
+  <circle cx="700" cy="697" r="79" fill="#1479E8" fill-opacity=".12" stroke="#FFF" stroke-opacity=".52" stroke-width="3"/>
+  <path d="M757 778l97 97" stroke="#FFF" stroke-width="42" stroke-linecap="round"/>
+  <path d="M757 778l97 97" stroke="#D8EBFF" stroke-width="20" stroke-linecap="round"/>
+</svg>
