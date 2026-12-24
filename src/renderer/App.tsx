@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faMagnifyingGlass,
@@ -15,15 +15,41 @@ import { SettingsPanel } from './features/settings/SettingsPanel';
 
 const PAGE = 60;
 type View = 'library' | 'settings';
+type DateFilter = 'all' | 'today' | '7d' | '30d';
+
+const DATE_FILTER_LABELS: Record<DateFilter, string> = {
+  all: '全部时间',
+  today: '今天',
+  '7d': '最近 7 天',
+  '30d': '最近 30 天',
+};
+
+function getDateRange(filter: DateFilter): { from?: string; to?: string } {
+  if (filter === 'all') return {};
+
+  const now = new Date();
+  const from = new Date(now);
+  if (filter === 'today') {
+    from.setHours(0, 0, 0, 0);
+  } else {
+    from.setDate(from.getDate() - (filter === '7d' ? 6 : 29));
+    from.setHours(0, 0, 0, 0);
+  }
+  return { from: from.toISOString(), to: now.toISOString() };
+}
 
 export function App(): JSX.Element {
   const [view, setView] = useState<View>('library');
   const [query, setQuery] = useState('');
   const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [items, setItems] = useState<SearchResultItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [rescanning, setRescanning] = useState(false);
   const [viewerId, setViewerId] = useState<number | null>(null);
   const [status, setStatus] = useState<IndexStatus | null>(null);
   const [progress, setProgress] = useState<IndexingProgress | null>(null);
@@ -34,17 +60,29 @@ export function App(): JSX.Element {
   const lastRefreshRef = useRef(0);
 
   const debouncedQuery = useDebounce(query, 160);
+  const dateRange = useMemo(() => getDateRange(dateFilter), [dateFilter]);
   const hasMore = items.length < total;
 
-  const runSearch = useCallback(async (q: string, onlyFavorites: boolean) => {
+  const runSearch = useCallback(async (q: string, onlyFavorites: boolean, range: { from?: string; to?: string }) => {
     const my = ++reqIdRef.current;
     setLoading(true);
+    setSearchError(null);
     try {
-      const res = await window.snap.search({ q, limit: PAGE, offset: 0, favoriteOnly: onlyFavorites });
+      const res = await window.snap.search({
+        q,
+        limit: PAGE,
+        offset: 0,
+        favoriteOnly: onlyFavorites,
+        from: range.from,
+        to: range.to,
+      });
       if (my === reqIdRef.current) {
         setItems(res.items);
         setTotal(res.total);
       }
+    } catch (error) {
+      console.error('Search failed', error);
+      if (my === reqIdRef.current) setSearchError('搜索失败，请重试');
     } finally {
       if (my === reqIdRef.current) setLoading(false);
     }
@@ -60,19 +98,24 @@ export function App(): JSX.Element {
         limit: PAGE,
         offset: items.length,
         favoriteOnly,
+        from: dateRange.from,
+        to: dateRange.to,
       });
       if (my === reqIdRef.current) {
         setItems((prev) => [...prev, ...res.items]);
         setTotal(res.total);
       }
+    } catch (error) {
+      console.error('Loading more screenshots failed', error);
+      if (my === reqIdRef.current) setSearchError('加载更多截图失败，请重试');
     } finally {
       setLoadingMore(false);
     }
-  }, [loading, loadingMore, items.length, total, debouncedQuery, favoriteOnly]);
+  }, [loading, loadingMore, items.length, total, debouncedQuery, favoriteOnly, dateRange]);
 
   useEffect(() => {
-    runSearch(debouncedQuery, favoriteOnly);
-  }, [debouncedQuery, favoriteOnly, runSearch]);
+    runSearch(debouncedQuery, favoriteOnly, dateRange);
+  }, [debouncedQuery, favoriteOnly, dateRange, runSearch]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -97,7 +140,7 @@ export function App(): JSX.Element {
       const now = Date.now();
       if (items.length <= PAGE && now - lastRefreshRef.current > 1500) {
         lastRefreshRef.current = now;
-        runSearch(debouncedQuery, favoriteOnly);
+        runSearch(debouncedQuery, favoriteOnly, dateRange);
       }
     });
     const offRemoved = window.snap.onItemRemoved((id) => {
@@ -110,7 +153,7 @@ export function App(): JSX.Element {
       offAdded();
       offRemoved();
     };
-  }, [items.length, debouncedQuery, favoriteOnly, runSearch]);
+  }, [items.length, debouncedQuery, favoriteOnly, dateRange, runSearch]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -126,17 +169,36 @@ export function App(): JSX.Element {
 
   const handleFavorite = useCallback(
     async (item: SearchResultItem) => {
-      const updated = await window.snap.setFavorite(item.id, !item.isFavorite);
-      if (!updated) return;
-      if (favoriteOnly && !updated.isFavorite) {
-        setItems((prev) => prev.filter((current) => current.id !== updated.id));
-        setTotal((count) => Math.max(0, count - 1));
-      } else {
-        setItems((prev) => prev.map((current) => (current.id === updated.id ? { ...current, ...updated } : current)));
+      setActionError(null);
+      try {
+        const updated = await window.snap.setFavorite(item.id, !item.isFavorite);
+        if (!updated) return;
+        if (favoriteOnly && !updated.isFavorite) {
+          setItems((prev) => prev.filter((current) => current.id !== updated.id));
+          setTotal((count) => Math.max(0, count - 1));
+        } else {
+          setItems((prev) => prev.map((current) => (current.id === updated.id ? { ...current, ...updated } : current)));
+        }
+      } catch (error) {
+        console.error('Updating favorite failed', error);
+        setActionError('收藏更新失败，请重试');
       }
     },
     [favoriteOnly],
   );
+
+  const handleRescan = useCallback(async () => {
+    setActionError(null);
+    setRescanning(true);
+    try {
+      await window.snap.rescan();
+    } catch (error) {
+      console.error('Rescan failed', error);
+      setActionError('重新扫描失败，请重试');
+    } finally {
+      setRescanning(false);
+    }
+  }, []);
 
   const busy = (status?.queued ?? 0) + (status?.processing ?? 0);
   const indexing = (progress?.scanning ?? false) || busy > 0;
@@ -171,7 +233,7 @@ export function App(): JSX.Element {
             <span>{indexLabel}</span>
             {status && status.failed > 0 ? <span className="failed">· {status.failed} 张失败</span> : null}
           </div>
-          <button className="ghost-btn" title="重新扫描" onClick={() => window.snap.rescan()}>
+          <button className="ghost-btn" title="重新扫描" onClick={handleRescan} disabled={rescanning}>
             <FontAwesomeIcon icon={faArrowsRotate} />
           </button>
         </div>
@@ -191,16 +253,31 @@ export function App(): JSX.Element {
                 <div>
                   <h1>{favoriteOnly ? '我的收藏' : '截图库'}</h1>
                   <p className="hero-sub">
-                    {loading ? '正在搜索…' : `显示 ${items.length.toLocaleString()} / ${total.toLocaleString()} 张`}
+                    {loading
+                      ? '正在搜索…'
+                      : `显示 ${items.length.toLocaleString()} / ${total.toLocaleString()} 张 · ${DATE_FILTER_LABELS[dateFilter]}`}
                   </p>
                 </div>
-                <div className="view-switcher" role="group" aria-label="筛选截图">
-                  <button className={!favoriteOnly ? 'selected' : ''} onClick={() => setFavoriteOnly(false)}>
-                    全部
-                  </button>
-                  <button className={favoriteOnly ? 'selected' : ''} onClick={() => setFavoriteOnly(true)}>
-                    <FontAwesomeIcon icon={faStar} /> 收藏
-                  </button>
+                <div className="filter-controls">
+                  <div className="view-switcher" role="group" aria-label="收藏筛选">
+                    <button className={!favoriteOnly ? 'selected' : ''} onClick={() => setFavoriteOnly(false)}>
+                      全部
+                    </button>
+                    <button className={favoriteOnly ? 'selected' : ''} onClick={() => setFavoriteOnly(true)}>
+                      <FontAwesomeIcon icon={faStar} /> 收藏
+                    </button>
+                  </div>
+                  <div className="view-switcher" role="group" aria-label="时间筛选">
+                    {(Object.keys(DATE_FILTER_LABELS) as DateFilter[]).map((filter) => (
+                      <button
+                        key={filter}
+                        className={dateFilter === filter ? 'selected' : ''}
+                        onClick={() => setDateFilter(filter)}
+                      >
+                        {DATE_FILTER_LABELS[filter]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
               <div className="searchbox">
@@ -209,15 +286,24 @@ export function App(): JSX.Element {
                   ref={searchRef}
                   value={query}
                   autoFocus
-                  placeholder="搜索截图里的文字，例如：租房押金、订单号、报错信息"
+                  placeholder="搜索 OCR 文字、文件名或备注，例如：租房押金、订单号、报错信息"
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 <kbd>⌘ / Ctrl F</kbd>
               </div>
+              {searchError ? (
+                <div className="inline-error" role="alert">
+                  <span>{searchError}</span>
+                  <button onClick={() => runSearch(debouncedQuery, favoriteOnly, dateRange)}>重试</button>
+                </div>
+              ) : null}
+              {actionError ? <div className="inline-error" role="status">{actionError}</div> : null}
             </header>
 
             <main className="results">
-              {items.length === 0 && !loading ? (
+              {items.length === 0 && !loading && searchError ? (
+                <ErrorState onRetry={() => runSearch(debouncedQuery, favoriteOnly, dateRange)} />
+              ) : items.length === 0 && !loading ? (
                 <Empty query={query} empty={!!status && status.total === 0} favoriteOnly={favoriteOnly} onSettings={() => setView('settings')} />
               ) : (
                 <>
@@ -243,8 +329,23 @@ export function App(): JSX.Element {
       </div>
 
       {viewerId !== null && (
-        <Viewer id={viewerId} onClose={() => setViewerId(null)} onRemoved={() => runSearch(debouncedQuery, favoriteOnly)} />
+        <Viewer
+          id={viewerId}
+          onClose={() => setViewerId(null)}
+          onRemoved={() => runSearch(debouncedQuery, favoriteOnly, dateRange)}
+        />
       )}
+    </div>
+  );
+}
+
+function ErrorState({ onRetry }: { onRetry: () => void }): JSX.Element {
+  return (
+    <div className="empty error-state">
+      <span className="empty-mark">!</span>
+      <h2>暂时无法加载截图</h2>
+      <p>本地索引可能正在忙，请稍后再试。</p>
+      <button onClick={onRetry}>重新搜索</button>
     </div>
   );
 }

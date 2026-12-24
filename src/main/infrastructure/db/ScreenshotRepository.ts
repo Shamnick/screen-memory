@@ -25,6 +25,17 @@ interface Row {
   note: string;
 }
 
+export interface ScreenshotListFilter {
+  favoriteOnly?: boolean;
+  from?: string;
+  to?: string;
+  folderId?: number;
+}
+
+function normalizeListFilter(filter: ScreenshotListFilter | boolean): ScreenshotListFilter {
+  return typeof filter === 'boolean' ? { favoriteOnly: filter } : filter;
+}
+
 function toRecord(r: Row): ScreenshotRecord {
   return {
     id: r.id,
@@ -165,22 +176,54 @@ export class ScreenshotRepository {
     return new Set(rows.map((r) => r.path));
   }
 
-  recent(limit: number, offset: number, favoriteOnly = false): ScreenshotRecord[] {
+  recent(limit: number, offset: number, filter: ScreenshotListFilter | boolean = {}): ScreenshotRecord[] {
+    const options = normalizeListFilter(filter);
+    const conditions = ["status = 'done'"];
+    const params: Record<string, unknown> = { limit, offset };
+    if (options.favoriteOnly) conditions.push('is_favorite = 1');
+    if (options.from) {
+      conditions.push('modified_at >= @from');
+      params.from = options.from;
+    }
+    if (options.to) {
+      conditions.push('modified_at <= @to');
+      params.to = options.to;
+    }
+    if (typeof options.folderId === 'number') {
+      conditions.push('folder_id = @folderId');
+      params.folderId = options.folderId;
+    }
+
     const rows = this.db
       .prepare(
         `SELECT * FROM screenshots
-          WHERE status = 'done' AND (? = 0 OR is_favorite = 1)
-          ORDER BY modified_at DESC LIMIT ? OFFSET ?`,
+          WHERE ${conditions.join(' AND ')}
+          ORDER BY modified_at DESC LIMIT @limit OFFSET @offset`,
       )
-      .all(favoriteOnly ? 1 : 0, limit, offset) as Row[];
+      .all(params) as Row[];
     return rows.map(toRecord);
   }
 
-  countDone(favoriteOnly = false): number {
+  countDone(filter: ScreenshotListFilter | boolean = {}): number {
+    const options = normalizeListFilter(filter);
+    const conditions = ["status = 'done'"];
+    const params: Record<string, unknown> = {};
+    if (options.favoriteOnly) conditions.push('is_favorite = 1');
+    if (options.from) {
+      conditions.push('modified_at >= @from');
+      params.from = options.from;
+    }
+    if (options.to) {
+      conditions.push('modified_at <= @to');
+      params.to = options.to;
+    }
+    if (typeof options.folderId === 'number') {
+      conditions.push('folder_id = @folderId');
+      params.folderId = options.folderId;
+    }
+
     return (
-      this.db
-        .prepare(`SELECT COUNT(*) c FROM screenshots WHERE status = 'done' AND (? = 0 OR is_favorite = 1)`)
-        .get(favoriteOnly ? 1 : 0) as { c: number }
+      this.db.prepare(`SELECT COUNT(*) c FROM screenshots WHERE ${conditions.join(' AND ')}`).get(params) as { c: number }
     ).c;
   }
 

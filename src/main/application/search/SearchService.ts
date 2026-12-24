@@ -26,6 +26,19 @@ interface SearchRow {
   rank: number;
 }
 
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+function noteTerms(raw: string): string[] {
+  return raw
+    .replace(/"/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((term) => term.trim())
+    .filter(Boolean);
+}
+
 export class SearchService {
   constructor(
     private readonly db: DB,
@@ -37,16 +50,28 @@ export class SearchService {
 
     // empty query -> recent
     if (!match) {
-      const items = this.repo.recent(req.limit, req.offset, req.favoriteOnly).map((r) => ({
+      const filter = {
+        favoriteOnly: req.favoriteOnly,
+        from: req.from,
+        to: req.to,
+        folderId: req.folderId,
+      };
+      const items = this.repo.recent(req.limit, req.offset, filter).map((r) => ({
         ...toScreenshotDTO(r),
         snippet: r.ocrText.slice(0, 160),
         rank: 0,
       }));
-      return { items, total: this.repo.countDone(req.favoriteOnly), query: req.q };
+      return { items, total: this.repo.countDone(filter), query: req.q };
     }
 
-    const filters: string[] = ['screenshots_fts MATCH @match'];
+    const terms = noteTerms(req.q);
+    const noteConditions = terms.map((_, index) => `s.note LIKE @note${index} ESCAPE '\\'`);
+    const noteMatch = noteConditions.length > 0 ? `(${noteConditions.join(' AND ')})` : '0';
+    const filters: string[] = [`(f.rowid IS NOT NULL OR ${noteMatch})`];
     const params: Record<string, unknown> = { match, limit: req.limit, offset: req.offset };
+    terms.forEach((term, index) => {
+      params[`note${index}`] = `%${escapeLike(term)}%`;
+    });
     if (req.from) {
       filters.push('s.modified_at >= @from');
       params.from = req.from;
@@ -65,8 +90,13 @@ export class SearchService {
     const total = (
       this.db
         .prepare(
-          `SELECT COUNT(*) c FROM screenshots_fts
-             JOIN screenshots s ON s.id = screenshots_fts.rowid
+          `WITH fts_matches AS (
+             SELECT rowid
+               FROM screenshots_fts
+              WHERE screenshots_fts MATCH @match
+           )
+           SELECT COUNT(*) c FROM screenshots s
+             LEFT JOIN fts_matches f ON f.rowid = s.id
             WHERE ${where}`,
         )
         .get(params) as { c: number }
@@ -74,13 +104,23 @@ export class SearchService {
 
     const rows = this.db
       .prepare(
-        `SELECT s.*,
-                snippet(screenshots_fts, 0, '[', ']', ' … ', 12) AS snippet,
-                bm25(screenshots_fts, 1.0, 0.5) AS rank
-           FROM screenshots_fts
-           JOIN screenshots s ON s.id = screenshots_fts.rowid
+        `WITH fts_matches AS (
+             SELECT rowid,
+                    snippet(screenshots_fts, 0, '[', ']', ' … ', 12) AS snippet,
+                    bm25(screenshots_fts, 1.0, 0.5) AS rank
+               FROM screenshots_fts
+              WHERE screenshots_fts MATCH @match
+           )
+         SELECT s.*,
+                CASE
+                  WHEN f.rowid IS NULL THEN '备注：' || substr(s.note, 1, 160)
+                  ELSE COALESCE(NULLIF(f.snippet, ''), substr(s.ocr_text, 1, 160))
+                END AS snippet,
+                CASE WHEN f.rowid IS NULL THEN 0.25 ELSE f.rank END AS rank
+           FROM screenshots s
+           LEFT JOIN fts_matches f ON f.rowid = s.id
           WHERE ${where}
-          ORDER BY rank
+          ORDER BY rank, s.modified_at DESC
           LIMIT @limit OFFSET @offset`,
       )
       .all(params) as SearchRow[];

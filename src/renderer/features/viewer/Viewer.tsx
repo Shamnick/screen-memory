@@ -21,17 +21,29 @@ interface Props {
 export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
   const [item, setItem] = useState<ScreenshotDTO | null>(null);
   const [error, setError] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
-    window.snap.getItem(id).then((dto) => {
-      if (!active || !dto) return;
-      setItem(dto);
-      setNote(dto.note);
-    });
+    window.snap
+      .getItem(id)
+      .then((dto) => {
+        if (!active) return;
+        if (!dto) {
+          setLoadError(true);
+          return;
+        }
+        setItem(dto);
+        setNote(dto.note);
+      })
+      .catch((reason) => {
+        console.error('Loading screenshot failed', reason);
+        if (active) setLoadError(true);
+      });
     return () => {
       active = false;
     };
@@ -43,30 +55,62 @@ export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  if (!item) return <div className="modal-backdrop" onClick={onClose} />;
+  if (!item) {
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <div className="viewer-loading">{loadError ? '无法加载这张截图。' : '正在加载…'}</div>
+      </div>
+    );
+  }
 
   const toggleFavorite = async () => {
-    const updated = await window.snap.setFavorite(item.id, !item.isFavorite);
-    if (updated) setItem(updated);
+    setActionError(null);
+    try {
+      const updated = await window.snap.setFavorite(item.id, !item.isFavorite);
+      if (updated) setItem(updated);
+    } catch (reason) {
+      console.error('Updating favorite failed', reason);
+      setActionError('收藏更新失败，请重试');
+    }
   };
 
   const saveNote = async () => {
     setSavingNote(true);
+    setActionError(null);
     try {
       const updated = await window.snap.saveNote(item.id, note);
       if (updated) {
         setItem(updated);
         setNote(updated.note);
       }
+    } catch (reason) {
+      console.error('Saving note failed', reason);
+      setActionError('备注保存失败，请重试');
     } finally {
       setSavingNote(false);
     }
   };
 
   const copyText = async () => {
-    await window.snap.copyText(item.id);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1400);
+    setActionError(null);
+    try {
+      await window.snap.copyText(item.id);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch (reason) {
+      console.error('Copying OCR text failed', reason);
+      setActionError('复制识别文字失败，请重试');
+    }
+  };
+
+  const runAction = async (action: () => Promise<void>, message: string) => {
+    setActionError(null);
+    try {
+      await action();
+    } catch (reason) {
+      console.error(message, reason);
+      setActionError(message);
+    }
   };
 
   return (
@@ -108,29 +152,33 @@ export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
             {item.ocrConfidence != null ? <span className="chip">OCR {item.ocrConfidence}%</span> : null}
           </div>
 
+          {actionError ? <div className="viewer-error" role="alert">{actionError}</div> : null}
+
           <div className="viewer-actions">
-            <button onClick={() => window.snap.open(item.id)}>
+            <button onClick={() => runAction(() => window.snap.open(item.id), '打开原图失败，请重试')}>
               <FontAwesomeIcon icon={faUpRightFromSquare} /> 打开原图
             </button>
-            <button onClick={() => window.snap.reveal(item.id)}>
+            <button onClick={() => runAction(() => window.snap.reveal(item.id), '显示文件失败，请重试')}>
               <FontAwesomeIcon icon={faFolderOpen} /> 显示文件
             </button>
-            <button onClick={() => window.snap.copyPath(item.id)}>
+            <button onClick={() => runAction(() => window.snap.copyPath(item.id), '复制路径失败，请重试')}>
               <FontAwesomeIcon icon={faCopy} /> 复制路径
             </button>
             <button onClick={copyText}>
               <FontAwesomeIcon icon={faCopy} /> {copied ? '已复制文字' : '复制识别文字'}
             </button>
-            <button onClick={() => window.snap.reindex(item.id)}>
+            <button onClick={() => runAction(() => window.snap.reindex(item.id), '重新识别失败，请重试')}>
               <FontAwesomeIcon icon={faArrowsRotate} /> 重新识别
             </button>
             <button
               className="danger"
-              onClick={async () => {
-                await window.snap.removeItem(item.id);
-                onRemoved(item.id);
-                onClose();
-              }}
+              onClick={() =>
+                runAction(async () => {
+                  await window.snap.removeItem(item.id);
+                  onRemoved(item.id);
+                  onClose();
+                }, '移除截图失败，请重试')
+              }
             >
               <FontAwesomeIcon icon={faTrashCan} /> 从库中移除
             </button>
