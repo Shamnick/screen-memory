@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faUpRightFromSquare,
@@ -8,9 +8,14 @@ import {
   faTrashCan,
   faXmark,
   faStar,
+  faLink,
+  faEnvelope,
+  faPhone,
+  faKey,
 } from '@fortawesome/free-solid-svg-icons';
 import type { ScreenshotDTO } from '@shared/ipc/contracts';
 import { formatBytes, formatDate } from '../../lib/format';
+import { extractEntities, type ExtractedEntity, type ExtractedEntityKind } from '../../lib/extract';
 
 interface Props {
   id: number;
@@ -26,6 +31,9 @@ export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedEntity, setCopiedEntity] = useState<string | null>(null);
+
+  const entities = useMemo(() => (item ? extractEntities(item.ocrText) : []), [item]);
 
   useEffect(() => {
     let active = true;
@@ -100,6 +108,18 @@ export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
     } catch (reason) {
       console.error('Copying OCR text failed', reason);
       setActionError('复制识别文字失败，请重试');
+    }
+  };
+
+  const copyEntity = async (value: string) => {
+    setActionError(null);
+    try {
+      await window.snap.copyValue(value);
+      setCopiedEntity(value);
+      window.setTimeout(() => setCopiedEntity((current) => (current === value ? null : current)), 1400);
+    } catch (reason) {
+      console.error('Copying extracted value failed', reason);
+      setActionError('复制提取内容失败，请重试');
     }
   };
 
@@ -200,6 +220,27 @@ export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
             <div className="note-count">{note.length}/5000</div>
           </div>
 
+          <div className="viewer-entities">
+            <div className="viewer-section-heading">
+              <h3>提取到的内容</h3>
+              {entities.length ? <span className="section-count">{entities.length} 项</span> : null}
+            </div>
+            {entities.length ? (
+              <div className="entity-list">
+                {entities.map((entity) => (
+                  <EntityButton
+                    key={`${entity.kind}-${entity.value}`}
+                    entity={entity}
+                    copied={copiedEntity === entity.value}
+                    onCopy={copyEntity}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="muted entity-empty">没有识别到链接、邮箱、电话或验证码。</p>
+            )}
+          </div>
+
           <div className="viewer-ocr">
             <h3>识别文字</h3>
             {item.ocrText ? <pre>{item.ocrText}</pre> : <p className="muted">没有识别出文字。</p>}
@@ -208,4 +249,35 @@ export function Viewer({ id, onClose, onRemoved }: Props): JSX.Element {
       </div>
     </div>
   );
+}
+
+function EntityButton({
+  entity,
+  copied,
+  onCopy,
+}: {
+  entity: ExtractedEntity;
+  copied: boolean;
+  onCopy: (value: string) => void;
+}): JSX.Element {
+  return (
+    <button className="entity-item" type="button" onClick={() => onCopy(entity.value)} title="点击复制">
+      <span className={`entity-icon entity-${entity.kind}`}>
+        <FontAwesomeIcon icon={entityIcon(entity.kind)} />
+      </span>
+      <span className="entity-value">
+        <strong>{entityLabel(entity.kind)}</strong>
+        <span>{entity.value}</span>
+      </span>
+      <span className="entity-copy-state">{copied ? '已复制' : '复制'}</span>
+    </button>
+  );
+}
+
+function entityLabel(kind: ExtractedEntityKind): string {
+  return { url: '链接', email: '邮箱', phone: '电话', code: '验证码' }[kind];
+}
+
+function entityIcon(kind: ExtractedEntityKind) {
+  return { url: faLink, email: faEnvelope, phone: faPhone, code: faKey }[kind];
 }

@@ -6,6 +6,7 @@ import {
   faGear,
   faArrowsRotate,
   faStar,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import type { SearchResultItem, IndexStatus, IndexingProgress } from '@shared/ipc/contracts';
 import { useDebounce } from './hooks/useDebounce';
@@ -288,7 +289,18 @@ export function App(): JSX.Element {
                   autoFocus
                   placeholder="搜索 OCR 文字、文件名或备注，例如：租房押金、订单号、报错信息"
                   onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && query) {
+                      event.preventDefault();
+                      setQuery('');
+                    }
+                  }}
                 />
+                {query ? (
+                  <button className="search-clear" type="button" onClick={() => setQuery('')} aria-label="清空搜索" title="清空搜索">
+                    <FontAwesomeIcon icon={faXmark} />
+                  </button>
+                ) : null}
                 <kbd>⌘ / Ctrl F</kbd>
               </div>
               {searchError ? (

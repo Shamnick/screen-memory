@@ -19,6 +19,9 @@ export type IdRequest = z.infer<typeof IdRequestSchema>;
 export const PathRequestSchema = z.object({ path: z.string().min(1) });
 export type PathRequest = z.infer<typeof PathRequestSchema>;
 
+export const TextRequestSchema = z.object({ value: z.string().max(5000) });
+export type TextRequest = z.infer<typeof TextRequestSchema>;
+
 export const FavoriteRequestSchema = z.object({
   id: z.number().int().positive(),
   favorite: z.boolean(),

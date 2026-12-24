@@ -6,6 +6,7 @@ export const CH = {
   itemReveal: 'item:reveal',
   itemOpen: 'item:open',
   itemCopyPath: 'item:copyPath',
+  itemCopyValue: 'item:copyValue',
   itemReindex: 'item:reindex',
   itemRemove: 'item:remove',
   itemSetFavorite: 'item:setFavorite',
@@ -32,6 +33,7 @@ export type RequestChannel =
   | typeof CH.itemReveal
   | typeof CH.itemOpen
   | typeof CH.itemCopyPath
+  | typeof CH.itemCopyValue
   | typeof CH.itemReindex
   | typeof CH.itemRemove
   | typeof CH.itemSetFavorite

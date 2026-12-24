@@ -20,6 +20,7 @@ const api: SnapApi = {
   reveal: (id) => ipcRenderer.invoke(CH.itemReveal, { id }),
   open: (id) => ipcRenderer.invoke(CH.itemOpen, { id }),
   copyPath: (id) => ipcRenderer.invoke(CH.itemCopyPath, { id }),
+  copyValue: (value) => ipcRenderer.invoke(CH.itemCopyValue, { value }),
   reindex: (id) => ipcRenderer.invoke(CH.itemReindex, { id }),
   removeItem: (id) => ipcRenderer.invoke(CH.itemRemove, { id }),
   setFavorite: (id, favorite) => ipcRenderer.invoke(CH.itemSetFavorite, { id, favorite }),

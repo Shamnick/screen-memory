@@ -15,6 +15,7 @@ export interface SnapApi {
   reveal(id: number): Promise<void>;
   open(id: number): Promise<void>;
   copyPath(id: number): Promise<void>;
+  copyValue(value: string): Promise<void>;
   reindex(id: number): Promise<void>;
   removeItem(id: number): Promise<void>;
   setFavorite(id: number, favorite: boolean): Promise<ScreenshotDTO | null>;

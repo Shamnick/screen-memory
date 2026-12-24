@@ -5,6 +5,7 @@ import {
   SearchRequestSchema,
   IdRequestSchema,
   PathRequestSchema,
+  TextRequestSchema,
   FavoriteRequestSchema,
   NoteRequestSchema,
   SettingsUpdateSchema,
@@ -50,6 +51,10 @@ export function registerIpc(ctx: AppContext): void {
   handle(CH.itemCopyPath, IdRequestSchema, ({ id }) => {
     const rec = ctx.repo.getById(id);
     if (rec) clipboard.writeText(rec.path);
+  });
+
+  handle(CH.itemCopyValue, TextRequestSchema, ({ value }) => {
+    clipboard.writeText(value);
   });
 
   handle(CH.itemReindex, IdRequestSchema, ({ id }) => {
