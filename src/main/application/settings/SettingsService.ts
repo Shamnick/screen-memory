@@ -32,7 +32,6 @@ export class SettingsService {
 
   update(patch: SettingsUpdate): Settings {
     this.store.update(patch);
-    this.notify();
     return this.get();
   }
 

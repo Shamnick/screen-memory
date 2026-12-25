@@ -9,6 +9,7 @@ interface Props {
 
 export function SettingsPanel({ onClose }: Props): JSX.Element {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [workerDraft, setWorkerDraft] = useState<string | null>(null);
 
   useEffect(() => {
     window.snap.getSettings().then(setSettings);
@@ -33,7 +34,8 @@ export function SettingsPanel({ onClose }: Props): JSX.Element {
     }
   };
 
-  const update = async (patch: Partial<Settings>) => setSettings(await window.snap.updateSettings(patch));
+  const update = async (patch: Partial<Settings>) =>
+    setSettings(await window.snap.updateSettings(patch));
 
   return (
     <div className="settings">
@@ -63,7 +65,11 @@ export function SettingsPanel({ onClose }: Props): JSX.Element {
               <li key={folder.id}>
                 <FontAwesomeIcon icon={faFolder} className="folder-ico" />
                 <span title={folder.path}>{folder.path}</span>
-                <button className="icon-danger" title="移除" onClick={() => removeFolder(folder.path)}>
+                <button
+                  className="icon-danger"
+                  title="移除"
+                  onClick={() => removeFolder(folder.path)}
+                >
                   <FontAwesomeIcon icon={faTrashCan} />
                 </button>
               </li>
@@ -78,9 +84,13 @@ export function SettingsPanel({ onClose }: Props): JSX.Element {
             <input
               value={settings.ocrLanguage}
               onChange={(event) => setSettings({ ...settings, ocrLanguage: event.target.value })}
-              onBlur={(event) => update({ ocrLanguage: event.target.value.trim() || 'chi_sim+eng' })}
+              onBlur={(event) =>
+                update({ ocrLanguage: event.target.value.trim() || 'chi_sim+eng' })
+              }
             />
-            <p className="hint">例如 `eng`、`chi_sim` 或 `chi_sim+eng`。对应语言包需要先放进 tessdata。</p>
+            <p className="hint">
+              简体中文和英文随安装包提供。语言和并行数更改后重启应用，新设置用于之后处理的截图。
+            </p>
           </section>
 
           <section className="card-panel">
@@ -89,10 +99,28 @@ export function SettingsPanel({ onClose }: Props): JSX.Element {
               type="number"
               min={1}
               max={8}
-              value={settings.ocrWorkers}
-              onChange={(event) => update({ ocrWorkers: Number(event.target.value) })}
+              value={workerDraft ?? String(settings.ocrWorkers)}
+              onChange={(event) => setWorkerDraft(event.target.value)}
+              onBlur={() => {
+                if (workerDraft === null) return;
+                const parsed = Number(workerDraft);
+                const ocrWorkers = Math.max(
+                  1,
+                  Math.min(
+                    8,
+                    Number.isFinite(parsed) && parsed ? Math.round(parsed) : settings.ocrWorkers,
+                  ),
+                );
+                setWorkerDraft(null);
+                if (ocrWorkers !== settings.ocrWorkers) {
+                  setSettings({ ...settings, ocrWorkers });
+                  void update({ ocrWorkers });
+                }
+              }}
             />
-            <p className="hint">数值越大识别越快，也会占用更多 CPU。</p>
+            <p className="hint">
+              编辑完成后保存，重启后生效。最多同时处理 8 张截图，数值越大占用的 CPU 越多。
+            </p>
           </section>
 
           <section className="card-panel">
@@ -104,8 +132,12 @@ export function SettingsPanel({ onClose }: Props): JSX.Element {
                 max={640}
                 step={32}
                 value={settings.thumbnailSize}
-                onChange={(event) => setSettings({ ...settings, thumbnailSize: Number(event.target.value) })}
-                onMouseUp={(event) => update({ thumbnailSize: Number((event.target as HTMLInputElement).value) })}
+                onChange={(event) =>
+                  setSettings({ ...settings, thumbnailSize: Number(event.target.value) })
+                }
+                onBlur={(event) =>
+                  update({ thumbnailSize: Number((event.target as HTMLInputElement).value) })
+                }
               />
               <span className="range-val">{settings.thumbnailSize}px</span>
             </div>

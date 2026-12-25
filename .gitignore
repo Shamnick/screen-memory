@@ -11,3 +11,4 @@ logs/
 .eslintcache
 resources/tessdata/*.traineddata
 resources/tessdata/*.traineddata.gz
+resources/tessdata/*.traineddata.tmp

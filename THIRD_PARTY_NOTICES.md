@@ -30,3 +30,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Tesseract OCR language data
+
+The `chi_sim.traineddata` and `eng.traineddata` files included in desktop
+packages are from [`tesseract-ocr/tessdata_fast`](https://github.com/tesseract-ocr/tessdata_fast)
+and are licensed under Apache License 2.0. The license text is included at
+`resources/tessdata/LICENSE` and is bundled with the language data in the
+application resources.

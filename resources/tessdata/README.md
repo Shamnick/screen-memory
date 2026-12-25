@@ -1,7 +1,8 @@
 # Tesseract language data
 
-Screen Memory reads OCR language data from this folder and loads it on startup, so
-OCR runs fully offline with no network access.
+Screen Memory reads OCR language data from this folder and copies it into the local
+OCR cache at startup. The standard package build includes simplified Chinese and
+English, so those languages can be used offline.
 
 ## Add a language
 
@@ -22,5 +23,6 @@ which is compact and well suited to screenshots.
 
 ## Selecting the language
 
-Set the OCR language in **Settings** using its Tesseract code (`eng`, `deu`,
-`fra`, …). The matching `*.traineddata` file must be present in this folder.
+Set the OCR language in **Settings** using its Tesseract code (`chi_sim+eng`,
+`eng`, `deu`, `fra`, …). Restart Screen Memory after changing the language. For
+additional offline languages, add the matching `*.traineddata` file before building.

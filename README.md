@@ -64,7 +64,7 @@ npm run fetch:lang
 npm run fetch:lang -- chi_sim eng
 ```
 
-语言包会放在 `resources/tessdata/`，不会被 Git 提交。生产构建前也需要准备需要的语言包。
+语言包会放在 `resources/tessdata/`，不会被 Git 提交。macOS、Windows 和 Linux 安装包命令会自动准备简体中文与英文语言包。自行运行 `electron-builder` 时，需要先运行 `npm run fetch:lang`。
 
 ### 启动开发环境
 
@@ -80,7 +80,7 @@ npm run lint
 npm run build
 ```
 
-构建桌面安装包：
+构建桌面安装包（会自动准备简体中文和英文 OCR 语言包）：
 
 ```bash
 npm run dist:mac
@@ -90,7 +90,7 @@ npm run dist:linux
 
 ## 使用方式
 
-1. 启动 Screen Memory。
+1. 启动 Screen Memory。如果电脑上有专用的 `Screenshots` 或 `Screenshot` 文件夹，会自动监控它；否则不会擅自扫描整个“图片”目录。
 2. 打开“设置”，添加截图所在的文件夹。
 3. 等待顶部索引状态完成。
 4. 在搜索框输入 OCR 文字、文件名或备注，例如“租房押金”“订单号”或“connection refused”。
@@ -125,7 +125,7 @@ OCR 语言包可以在首次准备时从网络下载。完成下载后，识别�
 ## 当前限制
 
 - 当前搜索主要依赖 OCR 文字、文件名和备注，暂未加入图像语义搜索
-- 语言包需要用户在开发或打包前自行准备
+- 开发环境首次运行前需要准备 OCR 语言包，安装包构建命令会自动准备简体中文和英文语言包
 - 移动端同步和自动识别订单字段还在后续路线中
 - 项目仍处于早期开发阶段，数据结构后续可能继续迁移
 

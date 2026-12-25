@@ -38,9 +38,17 @@ export function tessdataDir(): string {
 
 export function defaultScreenshotFolder(): string | null {
   const pictures = app.getPath('pictures');
-  const candidates = [join(pictures, 'Screenshots'), join(pictures, 'Screenshot'), pictures];
+  const desktop = app.getPath('desktop');
+  // Only select a dedicated screenshot directory automatically. Scanning the
+  // whole Pictures folder can pull in an entire Photos library on macOS.
+  const candidates = [
+    join(pictures, 'Screenshots'),
+    join(pictures, 'Screenshot'),
+    join(desktop, 'Screenshots'),
+    join(desktop, 'Screenshot'),
+  ];
   for (const c of candidates) {
     if (existsSync(c)) return c;
   }
-  return existsSync(pictures) ? pictures : null;
+  return null;
 }

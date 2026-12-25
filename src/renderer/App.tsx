@@ -224,7 +224,13 @@ export function App(): JSX.Element {
 
         <nav className="nav" aria-label="主导航">
           <p className="nav-label">资料库</p>
-          <button className={`nav-item ${view === 'library' ? 'active' : ''}`} onClick={() => setView('library')}>
+          <button
+            className={`nav-item ${view === 'library' && !favoriteOnly ? 'active' : ''}`}
+            onClick={() => {
+              setView('library');
+              setFavoriteOnly(false);
+            }}
+          >
             <FontAwesomeIcon icon={faLayerGroup} />
             <span>所有截图</span>
             <span className="nav-count">{status?.total ?? 0}</span>
@@ -291,14 +297,6 @@ export function App(): JSX.Element {
                   </p>
                 </div>
                 <div className="filter-controls">
-                  <div className="view-switcher" role="group" aria-label="收藏筛选">
-                    <button className={!favoriteOnly ? 'selected' : ''} onClick={() => setFavoriteOnly(false)}>
-                      全部
-                    </button>
-                    <button className={favoriteOnly ? 'selected' : ''} onClick={() => setFavoriteOnly(true)}>
-                      <FontAwesomeIcon icon={faStar} /> 收藏
-                    </button>
-                  </div>
                   <div className="view-switcher" role="group" aria-label="时间筛选">
                     {(Object.keys(DATE_FILTER_LABELS) as DateFilter[]).map((filter) => (
                       <button
@@ -367,7 +365,12 @@ export function App(): JSX.Element {
             </main>
           </>
           ) : (
-            <SettingsPanel onClose={() => setView('library')} />
+            <SettingsPanel
+              onClose={() => {
+                setView('library');
+                void runSearch(debouncedQuery, favoriteOnly, dateRange);
+              }}
+            />
           )}
         </div>
       </section>
